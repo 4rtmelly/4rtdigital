@@ -27,8 +27,8 @@ export default function Home() {
   return (
     <>
       <div className="mx-auto  flex flex-col items-center justify-center font-sans">
-        {/* HERO SECTION */}
-        <section className="w-4/5 h-screen  flex flex-col items-center justify-center">
+        {/* ANCIENNE HERO SECTION (4rt digital gallery) : désactivée pour l'instant */}
+        {/* <section className="w-4/5 h-screen  flex flex-col items-center justify-center">
           <div className="w-full flex flex-row justify-around">
             <span className="text-white font-bold italic"> [SHOW] </span>
             <span className="text-white font-bold italic"> [YOUR] </span>
@@ -64,22 +64,26 @@ export default function Home() {
               className="italic text-white text-5xl font-mono "
             />
           </div>
-        </section>
+        </section> */}
 
-        {/* INTRO SECTION */}
-        <section className="w-full min-h-screen flex flex-col items-center justify-between  md:flex-row">
-          <div className="flex flex-col items-center justify-between ">
+        {/* HERO SECTION (ex-intro) */}
+        {/* header + hero = exactement la hauteur de l'écran (svh : barres du navigateur mobile comprises).
+            Les tailles de texte en min(…, svh) rétrécissent sur les écrans peu hauts pour que tout tienne. */}
+        <section className="w-full h-[calc(100svh-var(--header-h))] flex flex-col items-center justify-between  md:flex-row">
+          {/* colonne texte : alignée à gauche (px-10 = p-10 du header en mobile).
+              Desktop : collée en haut de la hero (self-start) + écart à gauche proportionnel à l'écran */}
+          <div className="w-full px-10 flex flex-col items-start justify-center md:w-1/2 md:self-start md:pl-[8vw] md:pr-0">
             <SplitText
               // as="h2"
               text="The world is full of artists who need to be seen."
-              className="m-8 text-white font-bold tracking-tight text-6xl"
+              className="my-[min(2rem,3svh)] text-white font-bold tracking-tight leading-none text-[length:min(5.5rem,11vw,9svh)]"
             />
             {/* Content + CTA */}
-            <div className="w-4/5 flex flex-col items-center justify-center font-sans mt-10 md:w-4/5">
-              <p className="mt-10 font-sans text-xl text-white">
+            <div className="w-full max-w-[30rem] flex flex-col items-start font-sans mt-[min(1.5rem,2svh)]">
+              <p className="font-sans text-white leading-snug text-[length:min(1.25rem,4.2vw,2.5svh)]">
                 {" "}
                 4rt digital&apos;s aim is to give{" "}
-                <span className="font-bold italic text-xl ">
+                <span className="font-bold italic">
                   visibility
                 </span>{" "}
                 for artists. Allowing them to share their artworks about a same
@@ -87,32 +91,33 @@ export default function Home() {
                 <br /> A rotation of artists, artworks and topics is made
                 monthly.
               </p>
-              <span className="mt-2 text-white left-0 text-xl">
+              <span className="mt-2 text-white left-0 leading-snug text-[length:min(1.25rem,4.2vw,2.5svh)]">
                 {" "}
                 [ discover new styles, new artworks ] <br /> [ from talented
                 artist all around the world ]
               </span>
 
-              <div
-                className="transition-transform duration-300 ease-out
-    hover:scale-[1.07] bg-stone-50  mt-4 p-2 flex flex-row items-center justify-center rounded-full "
+              {/* même style que le bouton "hands controls" (min-w-40 au lieu de w-40) */}
+              <Link
+                href="#artworks"
+                className="btn-aura mt-4 min-w-40 px-4! whitespace-nowrap text-sm"
               >
-                <Link href="#artworks">
-                  <BlurText
-                    text="discover artworks"
-                    delay={150}
-                    animateBy="words"
-                    direction="top"
-                    className="text-black text-lg text-center font-sans "
-                  />
-                </Link>
-              </div>
+                <BlurText
+                  text="discover artworks"
+                  delay={150}
+                  animateBy="words"
+                  direction="top"
+                  className="justify-center font-sans"
+                />
+              </Link>
             </div>
           </div>
           {/* Gradient here */}
+          {/* accroché au bas de l'écran (= bas de la hero) : la moitié haute du halo
+              reste visible quelle que soit la hauteur de l'écran (avant : -bottom-280) */}
           <div className="pointer-events-none absolute inset-0">
             <div
-              className="absolute -bottom-280 left-1/2 -translate-x-1/2 
+              className="absolute -bottom-[35vh] left-1/2 -translate-x-1/2
                     h-[70vh] w-[40vw] 
                     rounded-full 
                     bg-[#95A3FF] 
@@ -122,7 +127,8 @@ export default function Home() {
           </div>
 
           <div className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay grain" />
-          <div className="w-full h-screen md:w-3/5 ">
+          {/* la Terre prend la place restante (sous le texte en mobile, à droite en desktop) */}
+          <div className="w-full flex-1 min-h-0 min-w-0 md:flex-initial md:w-1/2 md:h-full">
             <ParticleEarth />
           </div>
 
@@ -160,9 +166,11 @@ export default function Home() {
         </div> */}
 
         {/* EXPLORE 3D */}
+        {/* exactement la hauteur de l'écran : titre + bouton + canvas visibles d'un coup
+            (la scène 3D prend la place restante, cf. PhotoScene) */}
         <section
           id="artworks"
-          className="mx-auto mt-16 w-full cursor-pointer min-h-screen flex flex-col items-center justify-center "
+          className="mx-auto mt-16 w-full cursor-pointer h-svh flex flex-col items-center justify-center "
         >
           <div className="flex flex-row items-center m-2 justify-center z-1 pb-10">
             <BlurText
@@ -195,7 +203,7 @@ export default function Home() {
             className="m-8 text-white font-bold tracking-tight text-6xl"
           />
           <div className="w-full flex flex-col items-center ">
-            <ClothImage url="/images/sflower6.jpg" />
+            <ClothImage url="/images/flowers/sflower6.jpg" />
           </div>
 
           <div className="flex flex-col justify-center p-10 text-white">
@@ -209,20 +217,19 @@ export default function Home() {
 
           {/* CTA CONTACT */}
           <div className="w-full flex flex-row justify-center mt-10 ">
-            <div
-              className=" transition-transform duration-300 ease-out
-    hover:scale-[1.07] bg-stone-50  flex flex-row items-center justify-center rounded-full p-2 "
+            {/* même style que le bouton "hands controls" (min-w-40 au lieu de w-40) */}
+            <Link
+              href="mailto:ngy.amelie@gmail.com"
+              className="btn-aura min-w-40 px-4! whitespace-nowrap text-sm"
             >
-              <Link href="mailto:ngy.amelie@gmail.com">
-                <BlurText
-                  text="apply to join the digital gallery"
-                  delay={150}
-                  animateBy="words"
-                  direction="top"
-                  className="text-black text-lg text-center font-sans "
-                />
-              </Link>
-            </div>
+              <BlurText
+                text="apply to join the digital gallery"
+                delay={150}
+                animateBy="words"
+                direction="top"
+                className="justify-center font-sans"
+              />
+            </Link>
           </div>
         </section>
       </div>

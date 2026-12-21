@@ -32,12 +32,18 @@ export default function ParticleEarth() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(el.clientWidth, el.clientHeight, false)
+    // le canvas suit la taille du conteneur (sinon, avec un pixel ratio de 2,
+    // il s'affiche 2x trop grand et rogné)
+    renderer.domElement.style.width = "100%"
+    renderer.domElement.style.height = "100%"
+    renderer.domElement.style.display = "block"
     el.appendChild(renderer.domElement)
 
     // Gestion resize
     const resize = () => {
       const w = el.clientWidth
       const h = el.clientHeight
+      if (!w || !h) return
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h, false)
@@ -135,13 +141,14 @@ export default function ParticleEarth() {
     }
     animate()
 
-    // listeners
-    window.addEventListener("resize", resize)
+    // listeners : on suit la taille du conteneur (pas seulement celle de la fenêtre)
+    const resizeObserver = new ResizeObserver(resize)
+    resizeObserver.observe(el)
 
     // cleanup (Next / React strict mode safe)
     return () => {
       cancelAnimationFrame(raf)
-      window.removeEventListener("resize", resize)
+      resizeObserver.disconnect()
 
       geometry.dispose()
       material.dispose()

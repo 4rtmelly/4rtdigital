@@ -3,6 +3,9 @@
 :root {
   --background: #000000;
   --foreground: #000000;
+  /* hauteur du header (p-10 = 2 × 2.5rem + 2 liens de 2.5rem) :
+     à mettre à jour si le header change. Sert à faire tenir la hero dans l'écran. */
+  --header-h: 10rem;
 }
 
 @theme inline {
@@ -126,4 +129,56 @@ body {
     0 8px 24px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* ---- Bouton "aura" ----
+   Fond transparent, contour légèrement clair, texte clair, aura lumineuse bleutée.
+   Hors @layer (comme btn-liquid-apple-dark) : Next/Turbopack supprime un @layer components
+   placé ici. Conséquence : pour surcharger son padding, mettre un ! (ex. px-4! sur hands controls). */
+.btn-aura {
+  /* bleu-violet des halos du site (#95A3FF), en r, g, b */
+  --aura: 149, 163, 255;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.6rem;
+  border-radius: 999px;
+
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 12px rgba(var(--aura), 0.55);
+
+  /* aura : halo proche + halo diffus + légère lueur sur le bord intérieur */
+  box-shadow:
+    0 0 18px rgba(var(--aura), 0.4),
+    0 0 50px rgba(var(--aura), 0.22),
+    inset 0 0 12px rgba(var(--aura), 0.16);
+
+  cursor: pointer;
+  transition:
+    box-shadow 0.4s ease,
+    border-color 0.4s ease,
+    scale 0.3s ease;
+}
+
+/* survol, ou bouton activé (ex. hands controls on) : l'aura s'intensifie */
+.btn-aura:hover,
+.btn-aura[aria-pressed="true"] {
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 0 22px rgba(var(--aura), 0.55),
+    0 0 70px rgba(var(--aura), 0.3),
+    inset 0 0 16px rgba(var(--aura), 0.24);
+}
+
+.btn-aura:active {
+  scale: 0.98;
+}
+
+.btn-aura:focus-visible {
+  outline: 2px solid rgba(var(--aura), 0.9);
+  outline-offset: 3px;
 }

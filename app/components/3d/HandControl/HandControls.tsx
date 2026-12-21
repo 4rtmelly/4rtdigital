@@ -4,11 +4,34 @@ import { useEffect, useRef } from "react"
 import { useThree } from "@react-three/fiber"
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib"
 
+// Version du moteur MediaPipe (wasm) chargé depuis le CDN : DOIT être la même que
+// le paquet @mediapipe/tasks-vision installé (cf. package-lock.json).
+// Ne pas mettre "@latest" : depuis la sortie de la 1.5.0, le wasm ne correspondait
+// plus au JS installé (0.10.32).
+const MEDIAPIPE_VERSION = "0.10.32"
+
+// ---- SWIPE (droite -> gauche) ----
+// Le flux brut de la webcam n'est pas en miroir : quand la main va de la droite
+// vers la gauche de l'utilisateur, x AUGMENTE dans l'image analysée.
+// (l'aperçu affiché, lui, est en miroir : la main y va bien de droite à gauche)
+// Si le sens est inversé chez toi, passe SWIPE_SIGN à -1.
+const SWIPE_SIGN = 1
+const SWIPE_WINDOW_MS = 500 // durée max du geste
+const SWIPE_MIN_POINTS = 3 // nb min de positions de la main dans la fenêtre (tolère un PC peu fluide)
+const SWIPE_MIN_DX = 0.25 // distance horizontale min (fraction de la largeur de l'image)
+const SWIPE_MAX_DY_RATIO = 0.6 // le geste doit être surtout horizontal
+const SWIPE_COOLDOWN_MS = 1200 // pause après un swipe (évite les doubles déclenchements)
+
+type Landmark = { x: number; y: number }
+type Handedness = { categoryName: string }[]
+type TrackPoint = { t: number; x: number; y: number }
+
 type Props = {
   enabled: boolean
   controlsRef: React.RefObject<OrbitControlsImpl | null>
   onFistChange?: (isFist: boolean) => void
   onSliderOffset?: (x: number) => void
+  onSwipeLeft?: () => void
 }
 
 export function HandControls({
@@ -16,6 +39,7 @@ export function HandControls({
   controlsRef,
   onFistChange,
   onSliderOffset,
+  onSwipeLeft,
 }: Props) {
   const { camera } = useThree()
 
@@ -45,6 +69,10 @@ export function HandControls({
   const fistOnFramesRef = useRef(0)
   const fistOffFramesRef = useRef(0)
   const sliderXRef = useRef(0)
+
+  // ✅ SWIPE : historique récent de chaque main + pause après un swipe
+  const swipeTracksRef = useRef<Map<string, TrackPoint[]>>(new Map())
+  const swipeCooldownUntilRef = useRef(0)
 
   //
   const isExtended = (lm: any[], tip: number, pip: number) =>
@@ -132,6 +160,55 @@ export function HandControls({
     }
   }
 
+  // Renvoie true quand une main (n'importe laquelle) vient de faire un swipe droite -> gauche
+  const detectSwipe = (
+    hands: Landmark[][],
+    handedness: Handedness[] | undefined,
+    now: number,
+  ) => {
+    const tracks = swipeTracksRef.current
+    const seen = new Set<string>()
+
+    hands.forEach((lm, i) => {
+      // une piste par main (Left / Right) pour ne pas mélanger les deux mains
+      let key = handedness?.[i]?.[0]?.categoryName ?? `hand-${i}`
+      if (seen.has(key)) key = `${key}-${i}`
+      seen.add(key)
+
+      // centre de la paume (poignet + base index + base auriculaire) : plus stable que les doigts
+      const x = (lm[0].x + lm[5].x + lm[17].x) / 3
+      const y = (lm[0].y + lm[5].y + lm[17].y) / 3
+
+      const track = tracks.get(key) ?? []
+      track.push({ t: now, x, y })
+      tracks.set(key, track)
+    })
+
+    // on oublie les points trop anciens (et les mains qui ont disparu)
+    for (const [key, track] of tracks) {
+      while (track.length && now - track[0].t > SWIPE_WINDOW_MS) track.shift()
+      if (!track.length) tracks.delete(key)
+    }
+
+    if (now < swipeCooldownUntilRef.current) return false
+
+    for (const track of tracks.values()) {
+      if (track.length < SWIPE_MIN_POINTS) continue
+      const first = track[0]
+      const last = track[track.length - 1]
+      const dx = (last.x - first.x) * SWIPE_SIGN
+      const dy = Math.abs(last.y - first.y)
+
+      if (dx > SWIPE_MIN_DX && dy < dx * SWIPE_MAX_DY_RATIO) {
+        swipeCooldownUntilRef.current = now + SWIPE_COOLDOWN_MS
+        tracks.clear()
+        return true
+      }
+    }
+
+    return false
+  }
+
   useEffect(() => {
     if (!enabled) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
@@ -163,6 +240,10 @@ export function HandControls({
       fistStableRef.current = false
       fistOnFramesRef.current = 0
       fistOffFramesRef.current = 0
+
+      // ✅ reset swipe state
+      swipeTracksRef.current.clear()
+      swipeCooldownUntilRef.current = 0
 
       return
     }
@@ -204,7 +285,7 @@ export function HandControls({
       }
 
       const vision = await FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm",
+        `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`,
       )
 
       handLandmarker = await HandLandmarker.createFromOptions(vision, {
@@ -241,11 +322,18 @@ export function HandControls({
         const lms: any[][] = res?.landmarks ?? []
         const lm0 = lms[0] // main 0 (si présente)
 
+        // 0) Swipe droite -> gauche (n'importe quelle main) => thème suivant
+        if (detectSwipe(lms, res?.handedness, now)) {
+          onSwipeLeft?.()
+        }
+
         // 1) Update fist stability: on le fait sur la première main détectée (simple)
         if (lm0) updateFist(lm0)
 
-        // 2) Si slider actif: trouver une main "index only" (dans les 2 mains)
         if (fistStableRef.current) {
+          // ⏸️ SLIDER À L'INDEX : désactivé pour l'instant (décommenter pour le remettre)
+          /*
+          // 2) Si slider actif: trouver une main "index only" (dans les 2 mains)
           let indexControlLm: any[] | null = null
           for (const lm of lms) {
             if (lm && isIndexOnly(lm)) {
@@ -273,8 +361,21 @@ export function HandControls({
             sliderXRef.current += (0 - sliderXRef.current) * 0.06
             onSliderOffset?.(sliderXRef.current)
           }
+          */
 
-          // ✅ on freeze pan/pinch pendant slider (mais APRES avoir bougé le slider)
+          // ✅ on freeze pan/pinch quand le poing est fermé (photos en ligne)
+          rafRef.current = requestAnimationFrame(loop)
+          return
+        }
+
+        // ⏸️ PAN (la main monte/descend => la caméra suit) + ZOOM au pincement :
+        // désactivés pour l'instant (décommenter pour les remettre).
+        // Gestes actifs : poing fermé / main ouverte + swipe.
+        /*
+        // ✅ juste après un swipe : on freeze pan/pinch, sinon le geste déplace aussi la caméra
+        if (now < swipeCooldownUntilRef.current) {
+          lastWristRef.current = null
+          pinchRef.current.active = false
           rafRef.current = requestAnimationFrame(loop)
           return
         }
@@ -361,6 +462,7 @@ export function HandControls({
             }
           }
         }
+        */
 
         rafRef.current = requestAnimationFrame(loop)
       }
@@ -399,6 +501,10 @@ export function HandControls({
       onFistChange?.(false)
       fistStableRef.current = false
       fistScoreRef.current = 0
+
+      // ✅ reset swipe state
+      swipeTracksRef.current.clear()
+      swipeCooldownUntilRef.current = 0
 
       try {
         handLandmarker?.close?.()

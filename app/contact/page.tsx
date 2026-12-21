@@ -8,7 +8,7 @@ export default function Contact() {
     <>
       <section className="w-4/5 min-h-screen mx-auto flex flex-col items-center justify-center">
         <div className="w-full flex flex-col items-center ">
-          <ClothImage url="/images/sflower6.jpg" />
+          <ClothImage url="/images/flowers/sflower6.jpg" />
         </div>
         <h3 className="text-white text-2xl flex flex-row items-center justify-center font-sans italic font-semibold">
           {" "}
