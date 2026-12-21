@@ -12,6 +12,7 @@ import {
 } from "@react-three/drei"
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib"
 import { HandControls } from "./HandControl/HandControls"
+import { HandControlsHelp } from "./HandControl/HandControlsHelp"
 
 type PhotoSpec = {
   url: string
@@ -245,6 +246,14 @@ type Slide = { key: number; themeIndex: number }
 export default function PhotoScene() {
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const [handEnabled, setHandEnabled] = useState(false)
+  // pop-up d'aide : s'ouvre à chaque activation de hands controls
+  const [showHelp, setShowHelp] = useState(false)
+  const closeHelp = React.useCallback(() => setShowHelp(false), [])
+  const toggleHands = () => {
+    const next = !handEnabled
+    setHandEnabled(next)
+    setShowHelp(next)
+  }
   const [layoutMode, setLayoutMode] = useState<"scatter" | "slider">("scatter")
   const [sliderOffsetX, setSliderOffsetX] = useState(0)
   const handleFistChange = React.useCallback((isFist: boolean) => {
@@ -290,15 +299,19 @@ export default function PhotoScene() {
       <button
         className="btn-aura w-40 px-4! whitespace-nowrap shrink-0 z-10  mb-6 text-sm"
         aria-pressed={handEnabled}
-        onClick={() => setHandEnabled((v) => !v)}
+        onClick={toggleHands}
       >
         {handEnabled ? "hands controls off" : "hands controls on"}
       </button>
 
-      {/* aperçu webcam : masqué tant que hands controls est off
-          (l'élément reste dans la page : HandControls le retrouve via son id) */}
+      {/* aide : explique les gestes (poing, main ouverte, swipe) */}
+      <HandControlsHelp open={showHelp} onClose={closeHelp} />
+
+      {/* aperçu webcam : petit rectangle 16:9 fixé en bas à droite de l'écran.
+          Masqué tant que hands controls est off (l'élément reste dans la page :
+          HandControls le retrouve via son id) */}
       <div
-        className={`absolute bottom-4 right-4 z-20 rounded-lg overflow-hidden shadow-lg border border-white/20 ${
+        className={`fixed bottom-4 right-4 z-50 rounded-lg overflow-hidden shadow-lg border border-white/20 md:bottom-6 md:right-6 ${
           handEnabled ? "" : "hidden"
         }`}
       >
@@ -306,7 +319,7 @@ export default function PhotoScene() {
         <video
           id="hand-preview"
           style={{ transform: "scaleX(-1)" }}
-          className="w-70 h-40 object-cover opacity-90"
+          className="block w-32 aspect-video object-cover opacity-90 md:w-44"
           autoPlay
           muted
           playsInline

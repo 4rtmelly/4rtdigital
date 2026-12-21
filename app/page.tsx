@@ -67,9 +67,10 @@ export default function Home() {
         </section> */}
 
         {/* HERO SECTION (ex-intro) */}
-        {/* header + hero = exactement la hauteur de l'écran (svh : barres du navigateur mobile comprises).
-            Les tailles de texte en min(…, svh) rétrécissent sur les écrans peu hauts pour que tout tienne. */}
-        <section className="w-full h-[calc(100svh-var(--header-h))] flex flex-col items-center justify-between  md:flex-row">
+        {/* Desktop : header + hero = exactement la hauteur de l'écran (svh : barres du navigateur comprises).
+            Mobile : le texte tient dans le 1er écran, puis la planète en grand en dessous (comme avant).
+            Les tailles de texte en min(…, svh) rétrécissent sur les écrans peu hauts. */}
+        <section className="w-full min-h-[calc(100svh-var(--header-h))] flex flex-col items-center justify-between  md:min-h-0 md:h-[calc(100svh-var(--header-h))] md:flex-row">
           {/* colonne texte : alignée à gauche (px-10 = p-10 du header en mobile).
               Desktop : collée en haut de la hero (self-start) + écart à gauche proportionnel à l'écran */}
           <div className="w-full px-10 flex flex-col items-start justify-center md:w-1/2 md:self-start md:pl-[8vw] md:pr-0">
@@ -127,8 +128,9 @@ export default function Home() {
           </div>
 
           <div className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay grain" />
-          {/* la Terre prend la place restante (sous le texte en mobile, à droite en desktop) */}
-          <div className="w-full flex-1 min-h-0 min-w-0 md:flex-initial md:w-1/2 md:h-full">
+          {/* la Terre : en mobile, un écran entier sous le texte (planète en grand, comme avant) ;
+              en desktop, la moitié droite de la hero */}
+          <div className="w-full h-screen shrink-0 min-w-0 md:shrink md:w-1/2 md:h-full">
             <ParticleEarth />
           </div>
 

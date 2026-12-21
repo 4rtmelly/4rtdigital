@@ -135,10 +135,24 @@ body {
    Fond transparent, contour légèrement clair, texte clair, aura lumineuse bleutée.
    Hors @layer (comme btn-liquid-apple-dark) : Next/Turbopack supprime un @layer components
    placé ici. Conséquence : pour surcharger son padding, mettre un ! (ex. px-4! sur hands controls). */
-.btn-aura {
+
+/* contour + aura communs aux boutons et à la pop-up hands controls */
+.btn-aura,
+.popup-aura {
   /* bleu-violet des halos du site (#95A3FF), en r, g, b */
   --aura: 149, 163, 255;
 
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.92);
+
+  /* aura : halo proche + halo diffus + légère lueur sur le bord intérieur */
+  box-shadow:
+    0 0 18px rgba(var(--aura), 0.4),
+    0 0 50px rgba(var(--aura), 0.22),
+    inset 0 0 12px rgba(var(--aura), 0.16);
+}
+
+.btn-aura {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,16 +160,8 @@ body {
   border-radius: 999px;
 
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  color: rgba(255, 255, 255, 0.92);
   letter-spacing: 0.02em;
   text-shadow: 0 0 12px rgba(var(--aura), 0.55);
-
-  /* aura : halo proche + halo diffus + légère lueur sur le bord intérieur */
-  box-shadow:
-    0 0 18px rgba(var(--aura), 0.4),
-    0 0 50px rgba(var(--aura), 0.22),
-    inset 0 0 12px rgba(var(--aura), 0.16);
 
   cursor: pointer;
   transition:
@@ -181,4 +187,14 @@ body {
 .btn-aura:focus-visible {
   outline: 2px solid rgba(var(--aura), 0.9);
   outline-offset: 3px;
+}
+
+/* ---- Pop-up "aura" (aide hands controls) ----
+   Même contour lumineux que .btn-aura (règle commune plus haut) + coins arrondis
+   + fond sombre flouté, pour que le texte reste lisible par-dessus les photos. */
+.popup-aura {
+  border-radius: 1.25rem;
+  background: rgba(6, 7, 14, 0.62);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
