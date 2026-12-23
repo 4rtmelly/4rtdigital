@@ -327,7 +327,7 @@ export default function PhotoScene() {
         <video
           id="hand-preview"
           style={{ transform: "scaleX(-1)" }}
-          className="block w-[4.5rem] aspect-[9/16] object-cover opacity-90 md:w-44 md:aspect-video"
+          className="block w-[5.5rem] aspect-[9/16] object-cover opacity-90 md:w-44 md:aspect-video"
           autoPlay
           muted
           playsInline
