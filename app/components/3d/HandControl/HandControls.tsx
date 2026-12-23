@@ -325,6 +325,12 @@ export function HandControls({
         // 0) Swipe droite -> gauche (n'importe quelle main) => thème suivant
         if (detectSwipe(lms, res?.handedness, now)) {
           onSwipeLeft?.()
+          // le swipe met les photos en ligne (PhotoScene) : on repart d'un état "main ouverte"
+          // sans prévenir le parent, pour qu'une sortie de poing en attente ne les redisperse
+          // pas aussitôt. Pour disperser ensuite : fermer puis rouvrir la main.
+          fistStableRef.current = false
+          fistOnFramesRef.current = 0
+          fistOffFramesRef.current = 0
         }
 
         // 1) Update fist stability: on le fait sur la première main détectée (simple)

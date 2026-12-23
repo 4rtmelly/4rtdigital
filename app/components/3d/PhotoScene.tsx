@@ -84,6 +84,9 @@ function Photo({
   const groupRef = useRef<THREE.Group>(null!)
   const base = useRef<number>(scale)
   const [hovered, setHovered] = React.useState(false)
+  // position de départ figée au montage = cible du moment : un thème qui arrive
+  // après un swipe (photos en ligne) apparaît directement en ligne
+  const [initialPosition] = useState(() => targetPosition)
 
   useFrame((_, dt) => {
     // 1) hover scale (sur l'image)
@@ -109,7 +112,7 @@ function Photo({
   })
 
   return (
-    <group ref={groupRef} position={position} rotation={[0, rotationY, 0]}>
+    <group ref={groupRef} position={initialPosition} rotation={[0, rotationY, 0]}>
       <DreiImage
         ref={imgRef as never}
         url={url}
@@ -270,8 +273,12 @@ export default function PhotoScene() {
     leaving: Slide | null
   }>({ current: { key: 0, themeIndex: 0 }, leaving: null })
 
-  // swipe droite -> gauche : le thème actuel sort à gauche, le suivant entre par la droite
+  // swipe droite -> gauche : le thème actuel sort à gauche, le suivant entre par la droite.
+  // Les photos passent toujours en ligne : le nouveau thème arrive forcément en ligne.
+  // (Le poing n'est signalé qu'à ses changements : une main restée ouverte après le swipe
+  // ne les redisperse pas, il faut fermer puis rouvrir la main.)
   const handleSwipeLeft = React.useCallback(() => {
+    setLayoutMode("slider")
     setSlides((s) => ({
       current: {
         key: s.current.key + 1,
@@ -307,7 +314,8 @@ export default function PhotoScene() {
       {/* aide : explique les gestes (poing, main ouverte, swipe) */}
       <HandControlsHelp open={showHelp} onClose={closeHelp} />
 
-      {/* aperçu webcam : petit rectangle 16:9 fixé en bas à droite de l'écran.
+      {/* aperçu webcam fixé en bas à droite de l'écran : portrait 9:16 en mobile
+          (caméra frontale tenue verticalement), paysage 16:9 en desktop.
           Masqué tant que hands controls est off (l'élément reste dans la page :
           HandControls le retrouve via son id) */}
       <div
@@ -319,7 +327,7 @@ export default function PhotoScene() {
         <video
           id="hand-preview"
           style={{ transform: "scaleX(-1)" }}
-          className="block w-32 aspect-video object-cover opacity-90 md:w-44"
+          className="block w-[4.5rem] aspect-[9/16] object-cover opacity-90 md:w-44 md:aspect-video"
           autoPlay
           muted
           playsInline

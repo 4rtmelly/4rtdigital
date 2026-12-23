@@ -86,8 +86,8 @@ export function HandControlsHelp({
           role="dialog"
           aria-labelledby="hands-help-title"
           // centrée sous le bouton : pleine largeur - marges en mobile, max 24rem en desktop
-          // (un peu plus compacte en mobile pour ne pas passer sous l'aperçu webcam)
-          className="popup-aura absolute inset-x-4 top-[4.5rem] z-30 mx-auto max-w-sm p-4 font-sans md:p-6"
+          // z-[60] : au-dessus de l'aperçu webcam (z-50), qui peut toucher son coin sur petit mobile
+          className="popup-aura absolute inset-x-4 top-[4.5rem] z-[60] mx-auto max-w-sm p-4 font-sans md:p-6"
           initial={{ opacity: 0, y: -8, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.97 }}
